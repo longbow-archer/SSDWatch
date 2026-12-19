@@ -1,0 +1,35 @@
+# 运行时个人数据（含本机进程名、写入账本、报警日志、个人配置）—— 绝对不上传
+data/
+daily_ssd_stats.json
+daily_ssd_stats.json.tmp
+config.json
+config.json.tmp
+alerts.log
+*.log
+*.tmp
+
+# 编译产物与可执行文件（请通过 GitHub Releases 发布 SSDWatch.exe，不要直接提交进 Git 历史）
+SSDWatch.exe
+*.exe
+*.dll
+*.pdb
+SSDWatchApp/bin/
+SSDWatchApp/obj/
+SSDWatchApp/publish/
+bin/
+obj/
+publish/
+
+# IDE 与编辑器缓存
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Windows 系统垃圾文件
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/

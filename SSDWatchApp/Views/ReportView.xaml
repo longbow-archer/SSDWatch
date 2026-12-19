@@ -1,0 +1,305 @@
+<UserControl x:Class="SSDWatch.Views.ReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource AppBgBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28,22,28,28">
+
+            <!-- 页面标题 -->
+            <StackPanel Margin="0,0,0,16">
+                <TextBlock Text="每日统计报表" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="追踪最近 N 天固态硬盘实际写入趋势、寿命消耗强度以及累计写入大户排行。"
+                           Style="{StaticResource PageSubtitleStyle}"
+                           Margin="0,5,0,0" />
+            </StackPanel>
+
+            <!-- 1. 顶部筛选栏：快捷天数切换 + 自定义天数输入（WrapPanel 防挤压截断） -->
+            <Border Style="{StaticResource CardStyle}" Padding="18,14" Margin="0,0,0,20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+                        <TextBlock Text="统计范围：" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,10,4" />
+                        <RadioButton x:Name="Chip5" Content="最近5天" GroupName="ReportDaysChip" Style="{StaticResource FilterChipStyle}" Tag="5" Margin="0,0,8,4" Click="DayChip_Click" />
+                        <RadioButton x:Name="Chip7" Content="最近7天" GroupName="ReportDaysChip" Style="{StaticResource FilterChipStyle}" Tag="7" Margin="0,0,8,4" Click="DayChip_Click" />
+                        <RadioButton x:Name="Chip14" Content="最近14天" GroupName="ReportDaysChip" Style="{StaticResource FilterChipStyle}" Tag="14" Margin="0,0,8,4" Click="DayChip_Click" />
+                        <RadioButton x:Name="Chip30" Content="最近30天" GroupName="ReportDaysChip" Style="{StaticResource FilterChipStyle}" Tag="30" Margin="0,0,8,4" Click="DayChip_Click" />
+                    </WrapPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="自定义：" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox x:Name="CustomDaysBox"
+                                 Width="74"
+                                 Height="36"
+                                 Style="{StaticResource ModernTextBoxStyle}"
+                                 Text="5"
+                                 KeyDown="CustomDaysBox_KeyDown" />
+                        <TextBlock Text="天" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,12,0" />
+                        <Button Content="应用" Style="{StaticResource PrimaryButtonStyle}" Padding="14,7" Click="ApplyCustomDays_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 2. 周期汇总条 -->
+            <Grid Margin="0,0,0,22">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="18,16">
+                    <StackPanel>
+                        <TextBlock Text="期间总实际写入" Style="{StaticResource CardLabelStyle}" />
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,8,0,6">
+                            <TextBlock x:Name="TotalWrittenText" Text="0 B" Style="{StaticResource KpiValueStyle}" Foreground="#60A5FA" />
+                        </Viewbox>
+                        <TextBlock x:Name="ValidDaysHintText" Text="有效统计 0 / 5 天" FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="18,16">
+                    <StackPanel>
+                        <TextBlock Text="日均实际写入" Style="{StaticResource CardLabelStyle}" />
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,8,0,6">
+                            <TextBlock x:Name="AvgDailyText" Text="0 B/天" Style="{StaticResource KpiValueStyle}" />
+                        </Viewbox>
+                        <TextBlock Text="优先采用硬件 SMART 增量统计" FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="4" Style="{StaticResource CardStyle}" Padding="18,16">
+                    <StackPanel>
+                        <TextBlock Text="600 TBW 预计可用寿命" Style="{StaticResource CardLabelStyle}" />
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,8,0,6">
+                            <TextBlock x:Name="LifespanText" Text="充足 (&gt;99 年)" Style="{StaticResource KpiValueStyle}" Foreground="{StaticResource SuccessBrush}" />
+                        </Viewbox>
+                        <TextBlock Text="按当前日均写入强度推算参考" FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 3. 可视化每日写入柱状图 -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,22" Padding="20,18">
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" />
+                            <TextBlock x:Name="ChartTitleText"
+                                       Text="最近 5 天每日实际写入对比"
+                                       Style="{StaticResource SectionTitleStyle}" />
+                        </StackPanel>
+                        <!-- 图例 -->
+                        <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <Border Width="11" Height="11" CornerRadius="3" Background="#3B82F6" Margin="0,0,6,0" />
+                                <TextBlock Text="&lt; 40 GB 正常" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <Border Width="11" Height="11" CornerRadius="3" Background="#F59E0B" Margin="0,0,6,0" />
+                                <TextBlock Text="≥ 40 GB 偏高" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="11" Height="11" CornerRadius="3" Background="#EF4444" Margin="0,0,6,0" />
+                                <TextBlock Text="≥ 100 GB 过高" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </Grid>
+
+                    <Border Style="{StaticResource SubCardStyle}" Padding="16,18,16,12">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="BarChartItems" Height="224">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="68" Margin="4,0" CornerRadius="8" Padding="2,4" ToolTip="{Binding TooltipText}">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#1E293B" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="28" />
+                                                </Grid.RowDefinitions>
+
+                                                <!-- 柱顶数值 + 柱身 -->
+                                                <StackPanel Grid.Row="0" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding EffectiveShortText}"
+                                                               FontSize="12.5"
+                                                               FontWeight="Medium"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               HorizontalAlignment="Center"
+                                                               Margin="0,0,0,6" />
+                                                    <Border Width="32"
+                                                            Height="{Binding BarHeight}"
+                                                            Background="{Binding BarBrush}"
+                                                            CornerRadius="6,6,2,2"
+                                                            HorizontalAlignment="Center" />
+                                                </StackPanel>
+
+                                                <!-- 横轴日期 -->
+                                                <TextBlock Grid.Row="1"
+                                                           Text="{Binding ShortDate}"
+                                                           FontSize="12.5"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Bottom" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- 4. 每日明细表格 -->
+            <Border Style="{StaticResource CardStyle}" Padding="0" Margin="0,0,0,22">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,18,20,14">
+                        <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" />
+                        <TextBlock Text="每日写入明细" Style="{StaticResource SectionTitleStyle}" />
+                    </StackPanel>
+
+                    <DataGrid x:Name="DailyDetailGrid"
+                              Style="{StaticResource ModernDataGridStyle}"
+                              MaxHeight="380"
+                              Margin="0,0,0,10"
+                              PreviewMouseWheel="DataGrid_PreviewMouseWheel">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="日期" Binding="{Binding Date}" Width="130" />
+                            <DataGridTextColumn Header="硬件 SMART 实际写入" Binding="{Binding SmartText}" Width="185" />
+                            <DataGridTextColumn Header="系统物理盘写入" Binding="{Binding OsText}" Width="165" />
+                            <DataGridTextColumn Header="报警次数" Binding="{Binding AlertsText}" Width="100" />
+                            <DataGridTextColumn Header="当日头号写入进程" Binding="{Binding TopProcessText}" Width="*" MinWidth="220" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <!-- 5. 期间累计写入排行 Top N -->
+            <Border Style="{StaticResource CardStyle}" Padding="0">
+                <StackPanel>
+                    <Grid Margin="20,18,20,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" />
+                                <TextBlock x:Name="TopProcTitleText"
+                                           Text="期间累计 I/O 写入排行 Top 5"
+                                           Style="{StaticResource SectionTitleStyle}" />
+                            </StackPanel>
+                            <TextBlock Text="提示：进程 I/O 统计含部分进程间通信(IPC)，请以物理盘真实写入为准。右键进程可快速加入或移出白名单。"
+                                       FontSize="13"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="14,6,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="显示前：" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="TopNBox"
+                                     Width="60"
+                                     Height="34"
+                                     Style="{StaticResource ModernTextBoxStyle}"
+                                     Text="5"
+                                     KeyDown="TopNBox_KeyDown" />
+                            <TextBlock Text="名" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="6,0,10,0" />
+                            <Button Content="刷新"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="12,6"
+                                    Click="ApplyTopN_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <DataGrid x:Name="PeriodProcessGrid"
+                              Style="{StaticResource ModernDataGridStyle}"
+                              MaxHeight="380"
+                              Margin="0,0,0,10"
+                              PreviewMouseRightButtonDown="PeriodProcessGrid_PreviewMouseRightButtonDown"
+                              PreviewMouseWheel="DataGrid_PreviewMouseWheel">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu Opened="PeriodProcessContextMenu_Opened">
+                                <MenuItem x:Name="PeriodWhitelistMenuItem" Header="加入白名单" Click="PeriodWhitelistMenuItem_Click" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="#" Binding="{Binding Rank}" Width="60" />
+                            <DataGridTextColumn Header="进程名称" Binding="{Binding ProcessName}" Width="220" />
+                            <DataGridTemplateColumn Header="相对占比" Width="*" MinWidth="160">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid Height="9" VerticalAlignment="Center" Margin="0,0,14,0">
+                                            <Border Background="#1E293B" CornerRadius="4.5" />
+                                            <ProgressBar Value="{Binding RatioPercent}"
+                                                         Minimum="0"
+                                                         Maximum="100"
+                                                         Background="Transparent"
+                                                         BorderThickness="0"
+                                                         Foreground="{StaticResource PrimaryBrush}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="期间累计写入" Binding="{Binding TotalText}" Width="150" />
+                            <DataGridTemplateColumn Header="白名单" Width="106">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#064E3B" BorderBrush="#065F46" BorderThickness="1" CornerRadius="11" Padding="10,3" HorizontalAlignment="Left">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsWhitelisted}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="白名单" FontSize="12.5" Foreground="#6EE7B7" FontWeight="SemiBold" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <TextBlock x:Name="EmptyPeriodProcHint"
+                               Text="所选周期内暂无进程写入记录。"
+                               HorizontalAlignment="Center"
+                               Margin="16,12,16,18"
+                               FontSize="13.5"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

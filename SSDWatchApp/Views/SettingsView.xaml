@@ -1,0 +1,341 @@
+<UserControl x:Class="SSDWatch.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource AppBgBrush}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="28,22,28,24">
+
+                <!-- 页面标题 -->
+                <StackPanel Margin="0,0,0,18">
+                    <TextBlock Text="参数设置" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="所有监控阈值、提醒方式、开机自启与白名单均支持可视化配置，保存后立即热生效，无需重启。"
+                               Style="{StaticResource PageSubtitleStyle}"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+
+                <!-- 1. 开机静默自启区（核心功能） -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,18" Padding="22,18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="开机后台静默自启（免黑框、最高权限）"
+                                           Style="{StaticResource SectionTitleStyle}"
+                                           VerticalAlignment="Center" />
+                                <Border x:Name="AutoStartBadge"
+                                        Background="#1E293B"
+                                        BorderBrush="#334155"
+                                        BorderThickness="1"
+                                        CornerRadius="11"
+                                        Padding="10,3"
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock x:Name="AutoStartStatusText"
+                                               Text="检测中..."
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextMutedBrush}" />
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Text="通过 Windows 计划任务（SSDWriteWatchdogApp）在登录时以最高权限静默启动，免 UAC 弹窗、免黑框、不限电池供电与执行时间，直接驻留托盘并解锁 NVMe 硬件 SMART。"
+                                       FontSize="13.5"
+                                       LineHeight="21"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="14,8,0,0" />
+                        </StackPanel>
+
+                        <CheckBox x:Name="AutoStartToggle"
+                                  Grid.Column="1"
+                                  Style="{StaticResource ToggleSwitchStyle}"
+                                  VerticalAlignment="Center"
+                                  Click="AutoStartToggle_Click" />
+                    </Grid>
+                </Border>
+
+                <!-- 2. 报警策略区 -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,18" Padding="22,18">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" />
+                            <TextBlock Text="报警策略设置" Style="{StaticResource SectionTitleStyle}" />
+                        </StackPanel>
+                        <TextBlock Text="采用双轨判定：近 60 秒滑动窗口真实累计写入（抓持续狂写，消除 10 秒偶发抖动误报）与单周期瞬时突发写入（抓大块猛写），任一超标且头号进程不在白名单即触发报警。"
+                                   FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="14,6,0,16" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="16" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="16" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Grid.Column="0">
+                                <TextBlock Text="每分钟报警写入阈值（近 60 秒真实累计 MB，默认 300）" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
+                                <TextBox x:Name="AlertWriteMBPerMinBox" Style="{StaticResource ModernTextBoxStyle}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="0" Grid.Column="2">
+                                <TextBlock Text="单次采样突发报警阈值（MB，默认 150）" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
+                                <TextBox x:Name="AlertBurstMBBox" Style="{StaticResource ModernTextBoxStyle}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Grid.Column="0">
+                                <TextBlock Text="两次报警冷却间隔（秒，默认 180）" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
+                                <TextBox x:Name="AlertCooldownSecBox" Style="{StaticResource ModernTextBoxStyle}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Grid.Column="2">
+                                <TextBlock Text="监控采样间隔（秒，默认 10，最小 2）" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
+                                <TextBox x:Name="PollIntervalSecBox" Style="{StaticResource ModernTextBoxStyle}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="4" Grid.Column="0">
+                                <TextBlock Text="报警与榜单显示的嫌疑进程数量（1 ~ 30，默认 5）" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
+                                <TextBox x:Name="TopSuspectCountBox" Style="{StaticResource ModernTextBoxStyle}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. 统计与存盘区 -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,18" Padding="22,18">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" />
+                            <TextBlock Text="统计与低写盘存盘策略" Style="{StaticResource SectionTitleStyle}" />
+                        </StackPanel>
+                        <TextBlock Text="实时采样仅在内存中累加，达到自动存盘间隔、跨天、触发报警或退出/关机时才原子落盘，最大限度减少自身写盘。"
+                                   FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="14,6,0,16" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="历史报表默认统计天数（1 ~ 180，默认 5）" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
+                                <TextBox x:Name="DefaultReportDaysBox" Style="{StaticResource ModernTextBoxStyle}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="账本自动存盘间隔（分钟，默认 15）" FontSize="13.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,7" />
+                                <TextBox x:Name="SaveIntervalMinBox" Style="{StaticResource ModernTextBoxStyle}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. 提醒与交互区 -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,18" Padding="22,18">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" />
+                                <TextBlock Text="提醒与交互行为" Style="{StaticResource SectionTitleStyle}" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Content="测试弹窗与提示音"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="12,6"
+                                    FontSize="13"
+                                    Click="TestAlertButton_Click" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                                <TextBlock Text="开启右下角气泡弹窗报警" FontSize="14.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="检测到异常高频写入时，通过系统托盘弹出 Win10 原生警告气泡，点击可直达报警记录" FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="EnablePopupAlertToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" />
+                        </Grid>
+
+                        <Border Height="1" Background="{StaticResource BorderSubtleBrush}" Margin="0,0,0,14" />
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                                <TextBlock Text="开启报警提示音" FontSize="14.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="触发报警时发出清脆的双音提示，便于后台运行时及时感知" FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="EnableSoundAlertToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" />
+                        </Grid>
+
+                        <Border Height="1" Background="{StaticResource BorderSubtleBrush}" Margin="0,0,0,14" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                                <TextBlock Text="点窗口关闭按钮时最小化到系统托盘而不退出" FontSize="14.5" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="保持后台持续守护与每日记账，如需彻底退出可在托盘右键菜单中选择「退出程序」" FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="MinimizeToTrayToggle" Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 5. 白名单进程管理区 -->
+                <Border Style="{StaticResource CardStyle}" Padding="22,18">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="4" Height="18" CornerRadius="2" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0" />
+                            <TextBlock Text="白名单进程管理" Style="{StaticResource SectionTitleStyle}" />
+                        </StackPanel>
+                        <TextBlock Text="当报警时的头号嫌疑进程位于白名单中时，自动静默跳过弹窗打扰（进程名不含 .exe，不区分大小写）。"
+                                   FontSize="13" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="14,6,0,14" />
+
+                        <!-- 添加输入框 -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="NewWhitelistBox"
+                                     Grid.Column="0"
+                                     Style="{StaticResource ModernTextBoxStyle}"
+                                     ToolTip="输入进程名（例如 steam、qbittorrent），回车快速添加"
+                                     KeyDown="NewWhitelistBox_KeyDown" />
+                            <Button Grid.Column="1"
+                                    Content="添加到白名单"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Margin="10,0,0,0"
+                                    Click="AddWhitelistButton_Click" />
+                        </Grid>
+
+                        <!-- 白名单列表 -->
+                        <Border Style="{StaticResource SubCardStyle}" Padding="14,12">
+                            <StackPanel>
+                                <ItemsControl x:Name="WhitelistItemsControl">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#1E293B"
+                                                    BorderBrush="#334155"
+                                                    BorderThickness="1"
+                                                    CornerRadius="18"
+                                                    Padding="14,6,8,6"
+                                                    Margin="0,0,10,10">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding}"
+                                                               FontSize="14"
+                                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                                               VerticalAlignment="Center"
+                                                               Margin="0,0,10,0" />
+                                                    <Button Content="✕"
+                                                            Tag="{Binding}"
+                                                            Width="22"
+                                                            Height="22"
+                                                            FontSize="11.5"
+                                                            Cursor="Hand"
+                                                            Background="#334155"
+                                                            Foreground="#CBD5E1"
+                                                            BorderThickness="0"
+                                                            Click="RemoveWhitelistItem_Click"
+                                                            ToolTip="移出白名单">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="11">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="Background" Value="#7F1D1D" />
+                                                                        <Setter Property="Foreground" Value="#FCA5A5" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock x:Name="EmptyWhitelistHint"
+                                           Text="当前白名单为空，所有超标写入进程均会触发报警。"
+                                           FontSize="13"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 底部固定操作条 -->
+        <Border Grid.Row="1"
+                Background="{StaticResource SidebarBgBrush}"
+                BorderBrush="{StaticResource BorderBrushLight}"
+                BorderThickness="0,1,0,0"
+                Padding="28,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="SaveHintText"
+                           Grid.Column="0"
+                           Text="修改参数后点击右侧「保存并立即生效」，无需重启软件。"
+                           FontSize="13.5"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           Margin="0,0,16,0" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="恢复默认设置"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,0,12,0"
+                            Click="ResetDefaultsButton_Click" />
+                    <Button Content="保存并立即生效"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Padding="20,9"
+                            Click="SaveSettingsButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,82 @@
+<UserControl x:Class="SSDWatch.Views.AlertsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource AppBgBrush}">
+
+    <Grid Margin="28,22,28,26">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部页面标题与工具栏 -->
+        <Grid Grid.Row="0" Margin="0,0,0,18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="异常写入报警记录" Style="{StaticResource PageTitleStyle}" />
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="11" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="AlertCountBadgeText" Text="共 0 条" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="仅当物理磁盘真实写入速率或单周期突发量超标，且头号嫌疑进程不在白名单时触发记录。"
+                           Style="{StaticResource PageSubtitleStyle}"
+                           Margin="0,6,0,0" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="刷新" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0" Click="RefreshButton_Click" />
+                <Button Content="打开日志目录" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0" Click="OpenDirButton_Click" />
+                <Button Content="清空记录" Style="{StaticResource DangerOutlineButtonStyle}" Click="ClearButton_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 报警列表卡片 -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0">
+            <Grid>
+                <DataGrid x:Name="AlertsDataGrid"
+                          Style="{StaticResource ModernDataGridStyle}"
+                          RowHeight="NaN"
+                          MinRowHeight="48">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="触发时间" Binding="{Binding Timestamp}" Width="180" />
+                        <DataGridTextColumn Header="物理盘速率" Binding="{Binding RateText}" Width="140" />
+                        <DataGridTextColumn Header="本周期突发量" Binding="{Binding BurstText}" Width="140" />
+                        <DataGridTemplateColumn Header="当时 Top N 嫌疑进程详情" Width="*" MinWidth="280">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding SuspectsSummary}"
+                                               TextWrapping="Wrap"
+                                               LineHeight="22"
+                                               Padding="0,8"
+                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- 空状态提示 -->
+                <StackPanel x:Name="EmptyStatePanel"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            Visibility="Collapsed">
+                    <TextBlock Text="暂无异常写入报警记录"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="当前硬盘写入平稳，如有异常高频写入将自动记录在此处。"
+                               FontSize="13.5"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               Margin="0,8,0,0"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
